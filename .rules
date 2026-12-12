@@ -1,0 +1,33 @@
+# gotp
+
+## コマンド
+
+```sh
+gofmt -l .            # 何も出なければ OK
+go vet ./...
+go test -race ./...
+```
+
+## 守ること
+
+- 標準ライブラリのみ。外部依存を足さない。
+- ルートが本体パッケージで、`.go` は平置き。`src/`、`pkg/`、`internal/`、`cmd/` は作らない。
+- `gotp` は `qr` を import しない。
+- 1ファイル = 1つの責務。行数を理由に分けない。テストは `foo.go` に `foo_test.go` を対応させる。
+- パッケージレベルの関数名には対象を含める(`parse` ではなく `parseAlgorithm`)。
+- コンストラクタや functional options は置かない。型のゼロ値が既定値として動くようにする。
+
+## 壊しやすい点
+
+- secret・桁数・アルゴリズムの検証は `resolve` だけで行う。新しい制約はそこに足す。
+- `params.find` は一致しても打ち切らず、全候補を定数時間で調べる。早期 return を入れない。
+- `ParseURI` は `digits=0` や `period=0` と明示された URI を拒否する。ゼロ値を既定値に読み替える `resolve` や `periodSeconds` と一本化しない。
+- `Code.function` は `finish` で `nil` になる。完成後の `Code` に `applyMask` や `setFunction` を呼ばない。
+
+## やらないと決めたこと
+
+計測の結果、効果がコードの増加に見合わなかった。
+
+- HMAC の結果のスタック配置、`fmt.Sprintf` の置き換え、候補間での HMAC の使い回し
+- GF(256) の log/exp テーブル化
+- マスク適用とペナルティ計算の高速化

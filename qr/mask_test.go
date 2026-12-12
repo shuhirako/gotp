@@ -11,7 +11,7 @@ func TestMaskIsReversible(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := slices.Clone(c.modules)
-	for mask := 0; mask < 8; mask++ {
+	for mask := range numMasks {
 		c.applyMask(mask)
 		if slices.Equal(c.modules, before) {
 			t.Errorf("mask %d changed nothing", mask)
@@ -30,17 +30,18 @@ func TestMaskIsReversible(t *testing.T) {
 
 // The automatic choice is the forced mask with the lowest penalty.
 func TestAutoMaskIsBest(t *testing.T) {
-	data := []byte("otpauth://totp/Example:alice@example.com?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Example")
-	auto, err := encode(data, M, -1)
+	const text = "otpauth://totp/Example:alice@example.com?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Example"
+	auto, err := Encode(text, M)
 	if err != nil {
 		t.Fatal(err)
 	}
 	best := auto.penalty()
-	for mask := 0; mask < 8; mask++ {
-		c, err := encode(data, M, mask)
+	for mask := range numMasks {
+		c, err := unmasked([]byte(text), M)
 		if err != nil {
 			t.Fatal(err)
 		}
+		c.finish(mask)
 		if p := c.penalty(); p < best {
 			t.Errorf("mask %d has penalty %d, below the automatic choice with %d", mask, p, best)
 		}

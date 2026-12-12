@@ -40,10 +40,3 @@ func (c *Code) drawCodewords(data []byte) {
 		}
 	}
 }
-
-func abs(x int) int {
-	if x < 0 {
-		return -x
-	}
-	return x
-}

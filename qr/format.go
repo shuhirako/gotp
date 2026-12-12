@@ -1,5 +1,9 @@
 package qr
 
+// formatLevelBits is the 2-bit level indicator stored in the format
+// information. It is not in the same order as the Level constants.
+var formatLevelBits = [4]int{L: 1, M: 0, Q: 3, H: 2}
+
 // formatBits returns the 15-bit format information: level and mask protected
 // by a BCH(15,5) code, then XORed with a fixed pattern.
 func formatBits(level Level, mask int) int {

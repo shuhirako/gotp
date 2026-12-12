@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"hash"
+	"math"
 )
 
 // DefaultDigits is the code length used when Digits is zero.
@@ -17,6 +18,8 @@ const (
 	minDigits = 6
 	maxDigits = 8
 )
+
+func validDigits(digits int) bool { return digits >= minDigits && digits <= maxDigits }
 
 // Errors returned for invalid settings.
 var (
@@ -44,7 +47,7 @@ func resolve(secret []byte, digits int, alg Algorithm) (params, error) {
 	if digits == 0 {
 		digits = DefaultDigits
 	}
-	if digits < minDigits || digits > maxDigits {
+	if !validDigits(digits) {
 		return params{}, ErrInvalidDigits
 	}
 	if !alg.valid() {
@@ -77,8 +80,9 @@ func (p params) code(counter uint64) string {
 // are compared in constant time and every counter is checked, without
 // stopping at a match.
 func (p params) find(code string, first, last uint64) (counter uint64, ok bool) {
+	got := []byte(code)
 	for c := first; ; c++ {
-		match := subtle.ConstantTimeCompare([]byte(code), []byte(p.code(c))) == 1
+		match := subtle.ConstantTimeCompare(got, []byte(p.code(c))) == 1
 		if match && !ok {
 			counter, ok = c, true
 		}
@@ -86,4 +90,13 @@ func (p params) find(code string, first, last uint64) (counter uint64, ok bool) 
 			return counter, ok
 		}
 	}
+}
+
+// saturatingAdd returns a + b, or the largest uint64 if that overflows. It
+// keeps the last counter passed to find from wrapping around.
+func saturatingAdd(a, b uint64) uint64 {
+	if sum := a + b; sum >= a {
+		return sum
+	}
+	return math.MaxUint64
 }

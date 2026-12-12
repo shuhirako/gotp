@@ -1,5 +1,8 @@
 package qr
 
+// numMasks is the number of mask patterns the standard defines.
+const numMasks = 8
+
 // maskBit reports whether mask pattern number mask inverts module (x, y).
 func maskBit(mask, x, y int) bool {
 	switch mask {
@@ -33,6 +36,21 @@ func (c *Code) applyMask(mask int) {
 			}
 		}
 	}
+}
+
+// bestMask returns the mask pattern that gives the lowest penalty. The symbol
+// is left unmasked.
+func (c *Code) bestMask() int {
+	best, lowest := 0, -1
+	for mask := range numMasks {
+		c.applyMask(mask)
+		c.drawFormat(mask)
+		if p := c.penalty(); lowest < 0 || p < lowest {
+			best, lowest = mask, p
+		}
+		c.applyMask(mask) // undo
+	}
+	return best
 }
 
 // Penalty weights from the standard.

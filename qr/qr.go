@@ -35,31 +35,20 @@ type Code struct {
 // Encode encodes text at the given error correction level, using the smallest
 // QR code version that fits. At level L the limit is 2,953 bytes.
 func Encode(text string, level Level) (*Code, error) {
-	return encode([]byte(text), level, -1)
-}
-
-// encode builds the symbol. A mask of -1 picks the pattern with the lowest
-// penalty; 0 to 7 forces one.
-func encode(data []byte, level Level, mask int) (*Code, error) {
-	c, err := unmasked(data, level)
+	c, err := unmasked([]byte(text), level)
 	if err != nil {
 		return nil, err
 	}
-	if mask < 0 {
-		best := -1
-		for m := 0; m < 8; m++ {
-			c.applyMask(m)
-			c.drawFormat(m)
-			if p := c.penalty(); best < 0 || p < best {
-				mask, best = m, p
-			}
-			c.applyMask(m) // undo
-		}
-	}
+	c.finish(c.bestMask())
+	return c, nil
+}
+
+// finish turns an unmasked symbol into the final one: it applies the mask,
+// records it in the format information and releases the construction state.
+func (c *Code) finish(mask int) {
 	c.applyMask(mask)
 	c.drawFormat(mask)
 	c.function = nil
-	return c, nil
 }
 
 // unmasked lays out the function patterns and the codewords, before any mask

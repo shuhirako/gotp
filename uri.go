@@ -44,17 +44,13 @@ func buildURI(kind, issuer, account string, secret []byte, digits int, alg Algor
 		label = url.PathEscape(issuer) + ":" + label
 	}
 
-	var b strings.Builder
-	b.WriteString("otpauth://" + kind + "/" + label)
-	b.WriteString("?secret=" + EncodeSecret(secret))
+	uri := "otpauth://" + kind + "/" + label + "?secret=" + EncodeSecret(secret)
 	if issuer != "" {
 		// Some apps read "+" literally, so spaces are written as %20.
-		b.WriteString("&issuer=" + strings.ReplaceAll(url.QueryEscape(issuer), "+", "%20"))
+		uri += "&issuer=" + strings.ReplaceAll(url.QueryEscape(issuer), "+", "%20")
 	}
-	b.WriteString("&algorithm=" + alg.String())
-	b.WriteString("&digits=" + strconv.Itoa(p.digits))
-	b.WriteString("&" + extraKey + "=" + extraVal)
-	return b.String(), nil
+	uri += "&algorithm=" + alg.String() + "&digits=" + strconv.Itoa(p.digits) + "&" + extraKey + "=" + extraVal
+	return uri, nil
 }
 
 // ParseURI parses an otpauth:// URI. Missing algorithm, digits and period
@@ -97,7 +93,7 @@ func ParseURI(uri string) (*Key, error) {
 	digits := DefaultDigits
 	if s := q.Get("digits"); s != "" {
 		digits, err = strconv.Atoi(s)
-		if err != nil || digits < minDigits || digits > maxDigits {
+		if err != nil || !validDigits(digits) {
 			return nil, fmt.Errorf("gotp: invalid digits %q", s)
 		}
 	}

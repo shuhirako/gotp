@@ -1,7 +1,6 @@
 package gotp
 
 import (
-	"math"
 	"strconv"
 	"time"
 )
@@ -92,11 +91,7 @@ func (t TOTP) Match(code string, tm time.Time) (step uint64, ok bool) {
 	}
 	skew := uint64(t.Skew)
 	first := current - min(skew, current) // no steps before the epoch
-	last := current + skew
-	if last < current { // overflow
-		last = math.MaxUint64
-	}
-	return p.find(code, first, last)
+	return p.find(code, first, saturatingAdd(current, skew))
 }
 
 // URI returns an otpauth://totp/ URI that enrolls this key in an authenticator

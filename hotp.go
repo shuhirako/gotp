@@ -1,9 +1,6 @@
 package gotp
 
-import (
-	"math"
-	"strconv"
-)
+import "strconv"
 
 // HOTP generates and verifies counter-based one-time passwords (RFC 4226).
 type HOTP struct {
@@ -42,11 +39,7 @@ func (h HOTP) Sync(code string, counter uint64, lookAhead int) (next uint64, ok 
 	if err != nil {
 		return 0, false
 	}
-	last := counter + uint64(lookAhead)
-	if last < counter { // overflow
-		last = math.MaxUint64
-	}
-	matched, ok := p.find(code, counter, last)
+	matched, ok := p.find(code, counter, saturatingAdd(counter, uint64(lookAhead)))
 	if !ok {
 		return 0, false
 	}

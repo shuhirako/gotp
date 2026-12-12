@@ -9,7 +9,7 @@ import (
 // RFC 6238 Appendix B. Each algorithm uses a seed of its own hash length.
 func TestTOTPRFC6238(t *testing.T) {
 	secrets := map[Algorithm][]byte{
-		SHA1:   []byte("12345678901234567890"),
+		SHA1:   rfcSecret,
 		SHA256: []byte("12345678901234567890123456789012"),
 		SHA512: []byte("1234567890123456789012345678901234567890123456789012345678901234"),
 	}

@@ -43,11 +43,12 @@ func TestVersionBits(t *testing.T) {
 // both copies.
 func TestFormatIsDrawn(t *testing.T) {
 	for _, level := range levels {
-		for mask := 0; mask < 8; mask++ {
-			c, err := encode([]byte("otpauth://totp/alice?secret=GEZDGNBV"), level, mask)
+		for mask := range numMasks {
+			c, err := unmasked([]byte("otpauth://totp/alice?secret=GEZDGNBV"), level)
 			if err != nil {
 				t.Fatal(err)
 			}
+			c.finish(mask)
 			want := formatBits(level, mask)
 			n := c.size
 

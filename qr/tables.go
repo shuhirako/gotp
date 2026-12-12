@@ -19,7 +19,3 @@ var numBlocks = [4][41]int{
 	Q: {-1, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68},
 	H: {-1, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81},
 }
-
-// formatLevelBits is the 2-bit level indicator stored in the format
-// information. It is not in the same order as the Level constants.
-var formatLevelBits = [4]int{L: 1, M: 0, Q: 3, H: 2}

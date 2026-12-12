@@ -1,0 +1,81 @@
+name: Release
+
+on:
+  pull_request:
+    types:
+      - closed
+    branches:
+      - master
+
+jobs:
+  release:
+    if: |
+      github.event.pull_request.merged == true &&
+      (startsWith(github.event.pull_request.head.ref, 'release/') ||
+       startsWith(github.event.pull_request.head.ref, 'hotfix/'))
+    runs-on: ubuntu-26.04
+
+    permissions:
+      contents: write
+
+    env:
+      TZ: Asia/Tokyo
+
+    steps:
+      # The token stays configured in git so the tag push below can use it.
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: master
+
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version: stable
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -race ./...
+
+      - name: Extract version
+        id: version
+        uses: ./.github/actions/extract-version
+        with:
+          branch_name: ${{ github.event.pull_request.head.ref }}
+
+      - name: Generate release notes
+        env:
+          BRANCH_NAME: ${{ github.event.pull_request.head.ref }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          RELEASE_TYPE="Release"
+          if [[ "$BRANCH_NAME" == hotfix/* ]]; then
+            RELEASE_TYPE="Hotfix"
+          fi
+
+          cat > release_notes.md << EOF
+          ## gotp $RELEASE_TYPE v$VERSION
+
+          Merged from: \`$BRANCH_NAME\`
+
+          ### Pull Request
+          $PR_URL
+          EOF
+
+      - name: Create Git tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "v$VERSION" -m "Release v$VERSION"
+          git push origin "v$VERSION"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "v$VERSION" --verify-tag --title "v$VERSION" --notes-file release_notes.md

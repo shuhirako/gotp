@@ -1,0 +1,25 @@
+name: Extract Version
+description: Extract version from release/hotfix branch name
+
+inputs:
+  branch_name:
+    description: Branch name (e.g. release/v1.2.3, hotfix/1.2.3)
+    required: true
+
+outputs:
+  version:
+    description: Extracted version (e.g. 1.2.3)
+    value: ${{ steps.extract.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Extract version from branch name
+      id: extract
+      shell: bash
+      env:
+        BRANCH_NAME: ${{ inputs.branch_name }}
+      run: |
+        VERSION=$(echo "$BRANCH_NAME" | sed -E 's/(release|hotfix)\/v?//')
+        echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+        echo "Extracted version: ${VERSION}"

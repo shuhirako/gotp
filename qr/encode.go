@@ -19,11 +19,24 @@ func numRawDataModules(version int) int {
 	return result
 }
 
+// numRawCodewords returns the total number of 8-bit codewords, data and
+// error correction together. Leftover modules that do not fill a codeword
+// stay light.
+func numRawCodewords(version int) int {
+	return numRawDataModules(version) / 8
+}
+
 // numDataCodewords returns how many 8-bit data codewords fit, excluding
 // error correction.
 func numDataCodewords(version int, level Level) int {
-	return numRawDataModules(version)/8 - eccCodewordsPerBlock[level][version]*numBlocks[level][version]
+	return numRawCodewords(version) - eccCodewordsPerBlock[level][version]*numBlocks[level][version]
 }
+
+// A byte mode segment starts with a 4-bit mode indicator and a length field.
+const (
+	modeBits = 4
+	byteMode = 0b0100
+)
 
 // charCountBits returns the width of the byte mode length field.
 func charCountBits(version int) int {
@@ -35,7 +48,7 @@ func charCountBits(version int) int {
 
 // byteCapacity returns the longest byte mode payload that fits.
 func byteCapacity(version int, level Level) int {
-	return (numDataCodewords(version, level)*8 - 4 - charCountBits(version)) / 8
+	return (numDataCodewords(version, level)*8 - modeBits - charCountBits(version)) / 8
 }
 
 // chooseVersion returns the smallest version that holds n bytes.
@@ -71,8 +84,8 @@ func (b *bitBuffer) append(value uint, bits int) {
 func dataCodewords(data []byte, version int, level Level) []byte {
 	capacity := numDataCodewords(version, level)
 
-	var b bitBuffer
-	b.append(0b0100, 4) // byte mode
+	b := bitBuffer{bytes: make([]byte, 0, capacity)}
+	b.append(byteMode, modeBits)
 	b.append(uint(len(data)), charCountBits(version))
 	for _, c := range data {
 		b.append(uint(c), 8)
@@ -94,7 +107,7 @@ func dataCodewords(data []byte, version int, level Level) []byte {
 func addECCAndInterleave(data []byte, version int, level Level) []byte {
 	blocks := numBlocks[level][version]
 	eccLen := eccCodewordsPerBlock[level][version]
-	raw := numRawDataModules(version) / 8
+	raw := numRawCodewords(version)
 	numShortBlocks := blocks - raw%blocks
 	shortDataLen := raw/blocks - eccLen
 

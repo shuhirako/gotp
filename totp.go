@@ -1,6 +1,7 @@
 package gotp
 
 import (
+	"math"
 	"strconv"
 	"time"
 )
@@ -56,7 +57,11 @@ func (t TOTP) At(tm time.Time) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return generate(t.Secret, step, t.Digits, t.Algorithm)
+	p, err := resolve(t.Secret, t.Digits, t.Algorithm)
+	if err != nil {
+		return "", err
+	}
+	return p.code(step), nil
 }
 
 // Now returns the code that is valid at the current time.
@@ -81,21 +86,17 @@ func (t TOTP) Match(code string, tm time.Time) (step uint64, ok bool) {
 	if err != nil {
 		return 0, false
 	}
-	// Every candidate is checked, without stopping at the first match.
-	for i := -t.Skew; i <= t.Skew; i++ {
-		if i < 0 && uint64(-i) > current {
-			continue
-		}
-		s := current + uint64(i)
-		want, err := generate(t.Secret, s, t.Digits, t.Algorithm)
-		if err != nil {
-			return 0, false
-		}
-		if !ok && equal(code, want) {
-			step, ok = s, true
-		}
+	p, err := resolve(t.Secret, t.Digits, t.Algorithm)
+	if err != nil {
+		return 0, false
 	}
-	return step, ok
+	skew := uint64(t.Skew)
+	first := current - min(skew, current) // no steps before the epoch
+	last := current + skew
+	if last < current { // overflow
+		last = math.MaxUint64
+	}
+	return p.find(code, first, last)
 }
 
 // URI returns an otpauth://totp/ URI that enrolls this key in an authenticator

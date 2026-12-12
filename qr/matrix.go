@@ -4,6 +4,10 @@ package qr
 
 func (c *Code) at(x, y int) bool { return c.modules[y*c.size+x] }
 
+func (c *Code) contains(x, y int) bool {
+	return x >= 0 && x < c.size && y >= 0 && y < c.size
+}
+
 // setFunction sets a module and marks it as part of a function pattern, which
 // data placement and masking must leave alone.
 func (c *Code) setFunction(x, y int, dark bool) {
@@ -63,12 +67,10 @@ func (c *Code) drawFunctionPatterns() {
 func (c *Code) drawFinder(cx, cy int) {
 	for dy := -4; dy <= 4; dy++ {
 		for dx := -4; dx <= 4; dx++ {
-			x, y := cx+dx, cy+dy
-			if x < 0 || x >= c.size || y < 0 || y >= c.size {
-				continue
+			if x, y := cx+dx, cy+dy; c.contains(x, y) {
+				dist := max(abs(dx), abs(dy))
+				c.setFunction(x, y, dist != 2 && dist != 4)
 			}
-			dist := max(abs(dx), abs(dy))
-			c.setFunction(x, y, dist != 2 && dist != 4)
 		}
 	}
 }
@@ -226,16 +228,13 @@ func (c *Code) penalty() int {
 	result := 0
 
 	// Rows and columns: long runs and finder-like sequences.
-	line := make([]bool, n)
+	column := make([]bool, n)
 	for i := 0; i < n; i++ {
+		result += linePenalty(c.modules[i*n : (i+1)*n])
 		for j := 0; j < n; j++ {
-			line[j] = c.at(j, i)
+			column[j] = c.at(i, j)
 		}
-		result += linePenalty(line)
-		for j := 0; j < n; j++ {
-			line[j] = c.at(i, j)
-		}
-		result += linePenalty(line)
+		result += linePenalty(column)
 	}
 
 	// 2x2 blocks of one color.

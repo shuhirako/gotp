@@ -126,9 +126,6 @@ func TestFormatIsDrawn(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if c.mask != mask {
-				t.Fatalf("mask = %d, want %d", c.mask, mask)
-			}
 			want := formatBits(level, mask)
 			n := c.size
 
@@ -167,7 +164,7 @@ func TestFormatIsDrawn(t *testing.T) {
 }
 
 func TestMaskIsReversible(t *testing.T) {
-	c, err := encode([]byte("some text to mask"), Q, 0)
+	c, err := unmasked([]byte("some text to mask"), Q)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +200,7 @@ func TestAutoMaskIsBest(t *testing.T) {
 			t.Fatal(err)
 		}
 		if p := c.penalty(); p < best {
-			t.Errorf("mask %d has penalty %d, below the chosen mask %d with %d", mask, p, auto.mask, best)
+			t.Errorf("mask %d has penalty %d, below the automatic choice with %d", mask, p, best)
 		}
 	}
 }

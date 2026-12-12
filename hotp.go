@@ -1,6 +1,9 @@
 package gotp
 
-import "strconv"
+import (
+	"math"
+	"strconv"
+)
 
 // HOTP generates and verifies counter-based one-time passwords (RFC 4226).
 type HOTP struct {
@@ -14,13 +17,17 @@ type HOTP struct {
 
 // At returns the code for the given counter.
 func (h HOTP) At(counter uint64) (string, error) {
-	return generate(h.Secret, counter, h.Digits, h.Algorithm)
+	p, err := resolve(h.Secret, h.Digits, h.Algorithm)
+	if err != nil {
+		return "", err
+	}
+	return p.code(counter), nil
 }
 
 // Verify reports whether code is the code for exactly this counter.
 func (h HOTP) Verify(code string, counter uint64) bool {
-	want, err := h.At(counter)
-	return err == nil && equal(code, want)
+	_, ok := h.Sync(code, counter, 0)
+	return ok
 }
 
 // Sync looks for code at counter and at the lookAhead counters after it, which
@@ -31,20 +38,19 @@ func (h HOTP) Sync(code string, counter uint64, lookAhead int) (next uint64, ok 
 	if lookAhead < 0 {
 		return 0, false
 	}
-	for i := 0; i <= lookAhead; i++ {
-		c := counter + uint64(i)
-		if c < counter { // overflow
-			break
-		}
-		want, err := h.At(c)
-		if err != nil {
-			return 0, false
-		}
-		if !ok && equal(code, want) {
-			next, ok = c+1, true
-		}
+	p, err := resolve(h.Secret, h.Digits, h.Algorithm)
+	if err != nil {
+		return 0, false
 	}
-	return next, ok
+	last := counter + uint64(lookAhead)
+	if last < counter { // overflow
+		last = math.MaxUint64
+	}
+	matched, ok := p.find(code, counter, last)
+	if !ok {
+		return 0, false
+	}
+	return matched + 1, true
 }
 
 // URI returns an otpauth://hotp/ URI that enrolls this key in an authenticator

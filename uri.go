@@ -28,14 +28,8 @@ type Key struct {
 // authenticator apps. extraKey and extraVal carry the one parameter that
 // differs between the two types: period or counter.
 func buildURI(kind, issuer, account string, secret []byte, digits int, alg Algorithm, extraKey, extraVal string) (string, error) {
-	if len(secret) == 0 {
-		return "", ErrEmptySecret
-	}
-	digits, err := checkDigits(digits)
+	p, err := resolve(secret, digits, alg)
 	if err != nil {
-		return "", err
-	}
-	if _, err := alg.hash(); err != nil {
 		return "", err
 	}
 	if account == "" {
@@ -58,7 +52,7 @@ func buildURI(kind, issuer, account string, secret []byte, digits int, alg Algor
 		b.WriteString("&issuer=" + strings.ReplaceAll(url.QueryEscape(issuer), "+", "%20"))
 	}
 	b.WriteString("&algorithm=" + alg.String())
-	b.WriteString("&digits=" + strconv.Itoa(digits))
+	b.WriteString("&digits=" + strconv.Itoa(p.digits))
 	b.WriteString("&" + extraKey + "=" + extraVal)
 	return b.String(), nil
 }
@@ -94,14 +88,8 @@ func ParseURI(uri string) (*Key, error) {
 
 	alg := SHA1
 	if s := q.Get("algorithm"); s != "" {
-		switch strings.ToUpper(s) {
-		case "SHA1":
-			alg = SHA1
-		case "SHA256":
-			alg = SHA256
-		case "SHA512":
-			alg = SHA512
-		default:
+		var ok bool
+		if alg, ok = parseAlgorithm(s); !ok {
 			return nil, fmt.Errorf("gotp: unknown algorithm %q", s)
 		}
 	}
@@ -109,7 +97,7 @@ func ParseURI(uri string) (*Key, error) {
 	digits := DefaultDigits
 	if s := q.Get("digits"); s != "" {
 		digits, err = strconv.Atoi(s)
-		if err != nil || digits < 6 || digits > 8 {
+		if err != nil || digits < minDigits || digits > maxDigits {
 			return nil, fmt.Errorf("gotp: invalid digits %q", s)
 		}
 	}

@@ -10,7 +10,7 @@ var levels = []Level{L, M, Q, H}
 func TestTablesAreConsistent(t *testing.T) {
 	for _, level := range levels {
 		for v := minVersion; v <= maxVersion; v++ {
-			raw := numRawDataModules(v) / 8
+			raw := numRawCodewords(v)
 			blocks := numBlocks[level][v]
 			ecc := eccCodewordsPerBlock[level][v]
 			if blocks < 1 || ecc < 7 || ecc > 30 {
@@ -35,7 +35,7 @@ func TestTablesAreConsistent(t *testing.T) {
 func TestRawCodewords(t *testing.T) {
 	want := map[int]int{1: 26, 2: 44, 3: 70, 6: 172, 7: 196, 10: 346, 14: 581, 21: 1156, 32: 2465, 40: 3706}
 	for v, n := range want {
-		if got := numRawDataModules(v) / 8; got != n {
+		if got := numRawCodewords(v); got != n {
 			t.Errorf("version %d: %d raw codewords, want %d", v, got, n)
 		}
 	}
@@ -135,8 +135,8 @@ func TestInterleave(t *testing.T) {
 		t.Fatalf("data codewords = %d, want 62", len(data))
 	}
 	got := addECCAndInterleave(data, version, level)
-	if len(got) != numRawDataModules(version)/8 {
-		t.Fatalf("len = %d, want %d", len(got), numRawDataModules(version)/8)
+	if len(got) != numRawCodewords(version) {
+		t.Fatalf("len = %d, want %d", len(got), numRawCodewords(version))
 	}
 
 	// Block starts are 0, 15, 30 and 46.

@@ -2,16 +2,11 @@ package gotp
 
 import (
 	"crypto/hmac"
-	"crypto/sha1"
-	"crypto/sha256"
-	"crypto/sha512"
 	"crypto/subtle"
 	"encoding/binary"
 	"errors"
 	"fmt"
 	"hash"
-	"strconv"
-	"strings"
 )
 
 // DefaultDigits is the code length used when Digits is zero.
@@ -31,48 +26,6 @@ var (
 	ErrInvalidPeriod    = errors.New("gotp: period must be a positive whole number of seconds")
 	ErrInvalidTime      = errors.New("gotp: time is before the Unix epoch")
 )
-
-// Algorithm is the hash function used inside HMAC.
-type Algorithm int
-
-// Supported algorithms. The zero value is SHA1, which is what authenticator
-// apps assume unless told otherwise.
-const (
-	SHA1 Algorithm = iota
-	SHA256
-	SHA512
-)
-
-// algorithms is the single place that lists what each Algorithm is called in
-// otpauth:// URIs and which hash it stands for.
-var algorithms = [...]struct {
-	name    string
-	newHash func() hash.Hash
-}{
-	SHA1:   {"SHA1", sha1.New},
-	SHA256: {"SHA256", sha256.New},
-	SHA512: {"SHA512", sha512.New},
-}
-
-func (a Algorithm) valid() bool { return a >= 0 && int(a) < len(algorithms) }
-
-// String returns the name used in otpauth:// URIs.
-func (a Algorithm) String() string {
-	if !a.valid() {
-		return "Algorithm(" + strconv.Itoa(int(a)) + ")"
-	}
-	return algorithms[a].name
-}
-
-// parseAlgorithm is the inverse of String, ignoring case.
-func parseAlgorithm(s string) (Algorithm, bool) {
-	for a, entry := range algorithms {
-		if strings.EqualFold(s, entry.name) {
-			return Algorithm(a), true
-		}
-	}
-	return 0, false
-}
 
 // params is a validated set of code parameters with defaults applied.
 type params struct {

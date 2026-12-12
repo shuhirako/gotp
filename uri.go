@@ -3,6 +3,7 @@ package gotp
 import (
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"strconv"
 	"strings"
@@ -113,8 +114,9 @@ func ParseURI(uri string) (*Key, error) {
 
 	period := DefaultPeriod
 	if s := q.Get("period"); s != "" {
-		secs, err := strconv.Atoi(s)
-		if err != nil || secs < 1 {
+		// The upper bound keeps the conversion to a Duration from overflowing.
+		secs, err := strconv.ParseInt(s, 10, 64)
+		if err != nil || secs < 1 || secs > math.MaxInt64/int64(time.Second) {
 			return nil, fmt.Errorf("gotp: invalid period %q", s)
 		}
 		period = time.Duration(secs) * time.Second

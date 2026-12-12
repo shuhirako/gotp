@@ -142,6 +142,8 @@ func TestParseURIErrors(t *testing.T) {
 		"otpauth://totp/alice?secret=GEZDGNBV&digits=six",
 		"otpauth://totp/alice?secret=GEZDGNBV&period=0",
 		"otpauth://totp/alice?secret=GEZDGNBV&period=x",
+		"otpauth://totp/alice?secret=GEZDGNBV&period=10000000000",
+		"otpauth://totp/alice?secret=GEZDGNBV&period=36028797018963998",
 		"otpauth://hotp/alice?secret=GEZDGNBV",
 		"otpauth://hotp/alice?secret=GEZDGNBV&counter=-1",
 		"otpauth://totp/%zz?secret=GEZDGNBV",
